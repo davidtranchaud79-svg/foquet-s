@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fouquet’s Suite — Paris</title>
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png">
+  <meta name="theme-color" content="#5A0D0D">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><div class="badge"></div><h1>Fouquet’s Suite — Paris</h1></div>
+    <nav class="nav">
+      <a data-route-link="home" class="nav-link active">Accueil</a>
+      <a data-route-link="pertes" class="nav-link">Pertes</a>
+      <a data-route-link="inventaire-j" class="nav-link">Inventaire journalier</a>
+      <a data-route-link="inventaire-m" class="nav-link">Inventaire mensuel</a>
+      <a data-route-link="recettes" class="nav-link">Recettes</a>
+      <a data-route-link="rapports" class="nav-link">Rapports</a>
+      <button id="btnSettings" class="btn ghost">⚙️</button>
+    </nav>
+  </div>
+
+  <div class="hero">
+    <div class="overlay container">
+      <div class="hero-inner">
+        <div>
+          <div class="badge large" title="Établissement"></div>
+          <h2>Suite de gestion</h2>
+          <p>Pertes • Inventaires • Recettes • Rapports</p>
+        </div>
+        <div class="hero-actions">
+          <label>Langue</label>
+          <select id="langSelect">
+            <option value="fr">FR</option><option value="en">EN</option><option value="es">ES</option><option value="it">IT</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROUTE: Accueil -->
+  <section class="route container" data-route="home">
+    <div class="grid kpi">
+      <div class="card item"><b>Pertes 7j</b><div id="kpiPerte7j">—</div></div>
+      <div class="card item"><b>Stock du jour</b><div id="kpiStockJour">—</div><div class="small" id="kpiStockDelta">Δ jour : —</div></div>
+      <div class="card item"><b>Top perdu</b><div id="kpiTopPerdu">—</div></div>
+      <div class="card item"><b>Recettes actives</b><div id="kpiRecettes">—</div></div>
+    </div>
+    <div class="grid graphs">
+      <div class="card graph-card"><h3>Évolution des pertes (7j)</h3><canvas id="chartPerte7"></canvas></div>
+      <div class="card graph-card"><h3>Pertes par zone (30j)</h3><canvas id="chartPerteZone"></canvas></div>
+      <div class="card graph-card"><h3>Mouvements (7j)</h3><canvas id="chartMvt"></canvas></div>
+      <div class="card graph-card"><h3>Top 5 produits perdus</h3><canvas id="chartTopPerdus"></canvas></div>
+      <div class="card graph-card"><h3>Stock en temps réel — valeur par zone</h3><canvas id="chartStockZones"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Détail du stock (réel)</h3>
+      <div class="grid" style="grid-template-columns: 1fr auto">
+        <input id="stockSearch" placeholder="Rechercher produit/zone…">
+        <button id="btnExportStock" class="btn">Exporter CSV</button>
+      </div>
+      <div id="stockTableWrap" class="tablewrap">—</div>
+    </div>
+  </section>
+
+  <!-- ROUTE: Pertes -->
+  <section class="route container hidden" data-route="pertes">
+    <div class="card">
+      <h3>Pertes journalières</h3>
+      <div class="grid form-grid">
+        <div><label>Produit</label><select id="perteProduit"></select></div>
+        <div><label>Quantité</label><input id="perteQte" type="number" step="0.01" min="0"></div>
+        <div><label>Unité</label><select id="perteUnite"></select></div>
+        <div><label>Motif</label><select id="perteMotif"><option>Périmé</option><option>Erreur prod</option><option>Casse</option></select></div>
+        <div><label>Zone</label><select id="perteZone"></select></div>
+        <div style="align-self:end"><button id="btnPerteSave" class="btn gold">Enregistrer</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROUTE: Inventaire journalier -->
+  <section class="route container hidden" data-route="inventaire-j">
+    <div class="card">
+      <h3>Inventaire journalier</h3>
+      <div class="grid form-grid">
+        <div><label>Flux</label><select id="jFlux"><option>ENTREE</option><option>SORTIE</option><option>PERTE</option></select></div>
+        <div><label>Produit</label><select id="jProduit"></select></div>
+        <div><label>Quantité</label><input id="jQte" type="number" step="0.01" min="0"></div>
+        <div><label>Unité</label><select id="jUnite"></select></div>
+        <div><label>Zone</label><select id="jZone"></select></div>
+        <div style="align-self:end"><button id="btnJSave" class="btn gold">Enregistrer</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROUTE: Inventaire mensuel (avec famille) -->
+  <section class="route container hidden" data-route="inventaire-m">
+    <div class="card">
+      <h3>Inventaire mensuel</h3>
+      <div class="grid form-grid">
+        <div><label>Mois</label><input id="mMonth" type="month"></div>
+        <div><label>Zone</label><select id="mZone"></select></div>
+        <div><label>Famille</label><select id="mFam"></select></div>
+        <div style="align-self:end"><button id="btnMGen" class="btn">Générer</button></div>
+      </div>
+    </div>
+    <div id="mGrouped" class="card"></div>
+  </section>
+
+  <!-- ROUTE: Recettes -->
+  <section class="route container hidden" data-route="recettes">
+    <div class="card">
+      <h3>Recettes</h3>
+      <div class="grid form-grid">
+        <div><label>Nom / Catégorie</label><input id="rSearch" placeholder="Chercher…"></div>
+        <div><label>Multiplier</label><input id="rMul" type="number" min="0.1" step="0.1" value="1"></div>
+        <div style="align-self:end"><button id="btnProduire" class="btn gold">Produire</button></div>
+      </div>
+      <div id="rList" class="tablewrap small">—</div>
+    </div>
+  </section>
+
+  <!-- ROUTE: Rapports -->
+  <section class="route container hidden" data-route="rapports">
+    <div class="card">
+      <h3>Rapports</h3>
+      <div class="grid form-grid">
+        <div><label>Mois</label><input id="repMonth" type="month"></div>
+        <div><label>Type</label><select id="repType"><option value="pdf">PDF</option><option value="xlsx">Excel</option></select></div>
+        <div style="align-self:end"><button id="btnRep" class="btn">Générer</button></div>
+      </div>
+      <div id="repOut" class="small">—</div>
+    </div>
+  </section>
+
+  <!-- Modal Settings -->
+  <div id="modal" class="modal">
+    <div class="box">
+      <h3>Configuration</h3>
+      <label>API URL (Apps Script /exec)</label><input id="cfgApiUrl" placeholder="https://script.google.com/.../exec">
+      <label>API Key</label><input id="cfgApiKey" placeholder="clé API">
+      <div class="grid" style="grid-template-columns:1fr auto;margin-top:8px">
+        <div></div><button id="btnCfgSave" class="btn gold">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <footer>© Fouquet’s Paris — Suite de gestion</footer>
+  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'))}</script>
+</body>
+</html>
